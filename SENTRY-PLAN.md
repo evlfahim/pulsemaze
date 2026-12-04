@@ -28,7 +28,7 @@ Plain TypeScript-free web app (HTML/CSS/JS modules) with Web Audio API, no depen
 Core logic (maze grid, pulse scheduler, scoring, level editor model) lives in a framework-free core module (src/core/) with no DOM access, so it can be wrapped as a browser extension, itch.io embed, or npm package; UI layer (src/ui/) consumes the core via a small event API
 
 ## Steps
-- [ ] 1. Scaffold project: index.html, src/core/, src/ui/, tests/, README.md; add a tiny static server (node server.js) and a test runner (node --test)
+- [x] 1. Scaffold project: index.html, src/core/, src/ui/, tests/, README.md; add a tiny static server (node server.js) and a test runner (node --test)
 - [ ] 2. Implement core maze model: grid, walls, start/exit, seeded RNG generator; unit-test generation and solvability
 - [ ] 3. Implement pulse scheduler: BPM-driven beat clock, pulse radius reveal, tempo ramps; unit-test beat timing and reveal radius
 - [ ] 4. Implement player movement: grid stepping, on-beat/off-beat scoring, combo, energy; unit-test scoring rules
