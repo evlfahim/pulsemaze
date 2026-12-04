@@ -10,6 +10,8 @@ import {
   createPlayer,
   move,
   runStats,
+  createScoreStore,
+  levelKey,
 } from '../core/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +20,7 @@ const boardWrap = $('board-wrap');
 const btnMute = $('btn-mute');
 const btnMotion = $('btn-motion');
 const audio = createAudioEngine({ muted: false });
+const scoreStore = createScoreStore({ storage: (typeof localStorage !== 'undefined') ? localStorage : null });
 
 const editor = createEditorUI({
   onPlay: (level) => {
@@ -30,6 +33,7 @@ const editor = createEditorUI({
     state.running = true;
     state.won = false;
     state.startTime = performance.now();
+    state.recorded = false;
     revealAround(state.player.x, state.player.y, pulseRadius({ combo: 0 }));
     resizeCanvas();
     updateHud();
@@ -47,6 +51,7 @@ const state = {
   running: false,
   won: false,
   startTime: 0,
+  recorded: false,
   muted: false,
   reducedMotion: false,
 };
@@ -63,6 +68,7 @@ function newGame(seed = 1, bpm = 100) {
   state.running = true;
   state.won = false;
   state.startTime = performance.now();
+  state.recorded = false;
   revealAround(state.player.x, state.player.y, pulseRadius({ combo: 0 }));
   updateHud();
 }
@@ -150,6 +156,16 @@ function draw() {
   }
 }
 
+function recordRun() {
+  if (!state.level || !state.player || state.recorded) return;
+  state.recorded = true;
+  const stats = runStats(state.player);
+  const timeMs = performance.now() - state.startTime;
+  try {
+    scoreStore.recordRun(levelKey(state.level), { ...stats, timeMs });
+  } catch { /* ignore */ }
+}
+
 // ---------- HUD ----------
 function updateHud() {
   const p = state.player;
@@ -184,6 +200,13 @@ function updateHud() {
   fill.style.background = energyPct > 50 ? '#5ef2c8' : energyPct > 25 ? '#ffd166' : '#ff6b6b';
   bar.appendChild(fill);
   hud.appendChild(bar);
+  const best = state.level ? scoreStore.getBest(levelKey(state.level)) : null;
+  if (best) {
+    const b = document.createElement('div');
+    b.className = 'hud-banner';
+    b.textContent = `Best: ${best.bestScore} · combo x${best.bestCombo} · ${Math.round(best.bestAccuracy*100)}% · ${best.bestTimeMs ? (best.bestTimeMs/1000).toFixed(1)+'s' : '—'}`;
+    hud.appendChild(b);
+  }
   if (state.won) {
     const w = document.createElement('div');
     w.className = 'hud-banner';
@@ -210,6 +233,7 @@ function frame() {
     }
   }
   state.pulseFlash = Math.max(0, state.pulseFlash - 0.04);
+  if (state.player && state.player.dead && !state.recorded) { recordRun(); }
   draw();
   updateHud();
   requestAnimationFrame(frame);
@@ -225,6 +249,7 @@ function tryMove(dx, dy) {
     if (state.player.x === state.level.exit.x && state.player.y === state.level.exit.y) {
       state.won = true;
       state.running = false;
+      recordRun();
     }
   }
   updateHud();

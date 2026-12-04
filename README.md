@@ -19,12 +19,15 @@ npm test           # node --test tests/
 
 Arrow keys / WASD to move, Space to pulse, E for the level editor. Beats reveal hidden walls; stepping on-beat builds combo.
 
+### Best scores & run stats
+When a run ends (win or energy depletion), the run is recorded to localStorage (`pulsemaze.scores.v1`) keyed by level (`cols x rows @ bpm, seed`). The HUD shows the best score, max combo, best accuracy and best time for the current level.
+
 ### Level editor
 Press **E** (or the Editor button) to open the editor. Paint walls by dragging, switch to **Set start** / **Set exit** modes, adjust BPM with the +/- buttons, then **Export JSON** (clipboard) or **Import JSON** (paste). **Save** stores the level in localStorage; **Play** starts a run with the edited level.
 
 ## Layout
 
-- `src/core/` — framework-free logic (maze, pulses, scoring, editor model), no DOM
+- `src/core/` — framework-free logic (maze, pulses, scoring, scores, editor model), no DOM
 - `src/ui/` — DOM/canvas UI consuming the core
 - `tests/` — node:test unit tests
 - `server.js` — dependency-free static dev server
