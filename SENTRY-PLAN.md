@@ -29,7 +29,7 @@ Core logic (maze grid, pulse scheduler, scoring, level editor model) lives in a 
 
 ## Steps
 - [x] 1. Scaffold project: index.html, src/core/, src/ui/, tests/, README.md; add a tiny static server (node server.js) and a test runner (node --test)
-- [ ] 2. Implement core maze model: grid, walls, start/exit, seeded RNG generator; unit-test generation and solvability
+- [x] 2. Implement core maze model: grid, walls, start/exit, seeded RNG generator; unit-test generation and solvability
 - [ ] 3. Implement pulse scheduler: BPM-driven beat clock, pulse radius reveal, tempo ramps; unit-test beat timing and reveal radius
 - [ ] 4. Implement player movement: grid stepping, on-beat/off-beat scoring, combo, energy; unit-test scoring rules
 - [ ] 5. Build UI: canvas/DOM grid renderer, fog-of-war reveal, HUD (score, combo, BPM, energy), keyboard-only controls with focus indicators
