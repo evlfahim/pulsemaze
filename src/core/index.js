@@ -11,3 +11,4 @@ export {
   isSolvable,
   generateLevel,
 } from './maze.js';
+export { revealCells, createPulseClock, pulseRadius } from './pulse.js';
