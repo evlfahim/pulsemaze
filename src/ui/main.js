@@ -4,6 +4,7 @@ import { createEditorUI } from './editor.js';
 import {
   CORE_VERSION,
   generateLevel,
+  generateEndlessLevel,
   createPulseClock,
   revealCells,
   pulseRadius,
@@ -24,6 +25,8 @@ const scoreStore = createScoreStore({ storage: (typeof localStorage !== 'undefin
 
 const editor = createEditorUI({
   onPlay: (level) => {
+    state.endless = false;
+    if (btnEndless) { btnEndless.setAttribute('aria-pressed', 'false'); btnEndless.textContent = 'Endless'; }
     state.level = level;
     state.player = createPlayer({ start: level.start });
     state.clock = createPulseClock({ bpm: level.bpm, rampTo: level.bpm + 30, rampBeats: 32, startTime: performance.now() });
@@ -54,11 +57,15 @@ const state = {
   recorded: false,
   muted: false,
   reducedMotion: false,
+  endless: false,
+  endlessIndex: 0,
+  endlessSeed: (Math.random() * 1e9) | 0,
 };
 
 function key(x, y) { return x + ',' + y; }
 
 function newGame(seed = 1, bpm = 100) {
+  state.endless = false;
   state.level = generateLevel({ cols: 9, rows: 9, seed, bpm });
   state.player = createPlayer({ start: state.level.start });
   state.clock = createPulseClock({ bpm: state.level.bpm, rampTo: state.level.bpm + 30, rampBeats: 32, startTime: performance.now() });
@@ -70,6 +77,25 @@ function newGame(seed = 1, bpm = 100) {
   state.startTime = performance.now();
   state.recorded = false;
   revealAround(state.player.x, state.player.y, pulseRadius({ combo: 0 }));
+  updateHud();
+}
+
+function startEndless(index) {
+  const lvl = generateEndlessLevel({ seed: state.endlessSeed, index });
+  state.level = lvl;
+  state.endless = true;
+  state.endlessIndex = index;
+  state.player = createPlayer({ start: lvl.start });
+  state.clock = createPulseClock({ bpm: lvl.bpm, rampTo: lvl.rampTo, rampBeats: lvl.rampBeats, startTime: performance.now() });
+  state.revealed = new Set();
+  state.pulseFlash = 0;
+  state.lastBeatIndex = -1;
+  state.running = true;
+  state.won = false;
+  state.startTime = performance.now();
+  state.recorded = false;
+  revealAround(state.player.x, state.player.y, pulseRadius({ combo: 0 }));
+  resizeCanvas();
   updateHud();
 }
 
@@ -182,12 +208,15 @@ function updateHud() {
     d.append(l, v);
     return d;
   };
-  hud.append(
+  const items = [];
+  if (state.endless) items.push(mk('Level', '#' + (state.endlessIndex + 1)));
+  items.push(
     mk('Score', stats.score),
     mk('Combo', 'x' + stats.combo),
     mk('BPM', Math.round(bpm)),
     mk('Accuracy', Math.round(stats.accuracy * 100) + '%'),
   );
+  hud.append(...items);
   const bar = document.createElement('div');
   bar.className = 'energy-wrap';
   bar.setAttribute('role', 'meter');
@@ -210,7 +239,7 @@ function updateHud() {
   if (state.won) {
     const w = document.createElement('div');
     w.className = 'hud-banner';
-    w.textContent = 'Level complete! Press R to restart.';
+    w.textContent = state.endless ? 'Level complete! Press Enter for next level.' : 'Level complete! Press R to restart.';
     hud.appendChild(w);
   } else if (p.dead) {
     const d = document.createElement('div');
@@ -269,7 +298,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); tryMove(-1, 0); }
   else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); tryMove(1, 0); }
   else if (k === ' ') { e.preventDefault(); manualPulse(); }
-  else if (k === 'r' || k === 'R') { e.preventDefault(); newGame((Math.random() * 1e9) | 0, 100); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); state.endless ? startEndless(state.endlessIndex) : newGame((Math.random() * 1e9) | 0, 100); }
+  else if (k === 'Enter') { e.preventDefault(); if (state.endless && state.won) startEndless(state.endlessIndex + 1); }
   else if (k === 'e' || k === 'E') { e.preventDefault(); editor.isOpen() ? editor.close() : editor.open(); }
 });
 
@@ -279,8 +309,15 @@ btnMute.addEventListener('click', () => {
   btnMute.setAttribute('aria-pressed', String(state.muted));
   btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
 });
-const btnEditor = $('btn-editor');
+const btnEndless = $('btn-endless');
 btnEditor.addEventListener('click', () => { editor.isOpen() ? editor.close() : editor.open(); });
+
+btnEndless.addEventListener('click', () => {
+  state.endless = !state.endless;
+  btnEndless.setAttribute('aria-pressed', String(state.endless));
+  btnEndless.textContent = state.endless ? 'Endless on' : 'Endless';
+  if (state.endless) startEndless(0); else newGame((Math.random() * 1e9) | 0, 100);
+});
 
 btnMotion.addEventListener('click', () => {
   state.reducedMotion = !state.reducedMotion;
