@@ -29,3 +29,8 @@ Arrow keys / WASD to move, Space to pulse, E for the level editor. Beats reveal 
 ## Plugin path
 
 The core in `src/core/` has no DOM access and can be wrapped as an npm package, browser extension, or itch.io embed.
+
+## Audio
+Web Audio synth (melody/bass/drums) synced to the beat clock. Melody walks a minor pentatonic scale per beat, bass plays the bar root, drums fire kick/snare/hat per bar. Mute toggle in the footer. Reduced-motion toggle disables pulse flash animation.
+
+Core audio logic (`src/core/audio.js`) is framework-free and headless-testable; the Web Audio wrapper (`src/ui/audio.js`) injects the AudioContext so it can be stubbed in tests.

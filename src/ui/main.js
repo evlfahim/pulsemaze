@@ -1,4 +1,5 @@
 // UI entry point. Consumes src/core via a small event API.
+import { createAudioEngine } from './audio.js';
 import {
   CORE_VERSION,
   generateLevel,
@@ -15,6 +16,7 @@ const hud = $('hud');
 const boardWrap = $('board-wrap');
 const btnMute = $('btn-mute');
 const btnMotion = $('btn-motion');
+const audio = createAudioEngine({ muted: false });
 
 // ---------- Game state ----------
 const state = {
@@ -183,6 +185,7 @@ function frame() {
   const now = performance.now();
   const res = state.clock.update(now);
   if (res.fired.length) {
+    audio.scheduleFired(res.fired, now);
     for (const _ of res.fired) {
       revealAround(state.player.x, state.player.y, pulseRadius({ combo: state.player.combo }));
       state.pulseFlash = 1;
@@ -216,6 +219,7 @@ function manualPulse() {
 }
 
 window.addEventListener('keydown', (e) => {
+  audio.resume();
   const k = e.key;
   if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); tryMove(0, -1); }
   else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); tryMove(0, 1); }
@@ -227,6 +231,7 @@ window.addEventListener('keydown', (e) => {
 
 btnMute.addEventListener('click', () => {
   state.muted = !state.muted;
+  syncMute();
   btnMute.setAttribute('aria-pressed', String(state.muted));
   btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
 });
