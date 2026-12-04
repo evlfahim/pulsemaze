@@ -12,3 +12,17 @@ button:focus-visible, kbd:focus-visible { outline:2px solid var(--accent); outli
 kbd { background:#222742; border:1px solid #333a5e; border-radius:4px; padding:.1rem .35rem; font-size:.8em; }
 footer { display:flex; gap:.5rem; margin-top:1rem; }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+
+/* Step 5: HUD + board */
+#hud { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:center; }
+.hud-item { display:flex; flex-direction:column; align-items:center; background:#1b2036; border:1px solid #2a3050; border-radius:8px; padding:.35rem .7rem; min-width:64px; }
+.hud-label { font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
+.hud-value { font-size:1.1rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.energy-wrap { flex:1 1 140px; height:14px; background:#1b2036; border:1px solid #2a3050; border-radius:7px; overflow:hidden; }
+.energy-fill { height:100%; transition:width .2s ease; }
+.hud-banner { width:100%; text-align:center; color:var(--accent); font-weight:600; }
+#board { border-radius:10px; border:1px solid #2a3050; background:#0a0c16; }
+#board:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+body.reduced-motion * { transition:none !important; animation:none !important; }
+@media (prefers-reduced-motion: reduce) { .energy-fill { transition:none; } }
+@media (max-width: 640px) { .hud-item { min-width:52px; padding:.25rem .45rem; } .hud-value { font-size:.9rem; } }

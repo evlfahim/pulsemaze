@@ -1,5 +1,245 @@
 // UI entry point. Consumes src/core via a small event API.
-import { CORE_VERSION } from '../core/index.js';
+import {
+  CORE_VERSION,
+  generateLevel,
+  createPulseClock,
+  revealCells,
+  pulseRadius,
+  createPlayer,
+  move,
+  runStats,
+} from '../core/index.js';
 
-const hud = document.getElementById('hud');
-if (hud) hud.textContent = `PulseMaze core v${CORE_VERSION} — scaffold ready`;
+const $ = (id) => document.getElementById(id);
+const hud = $('hud');
+const boardWrap = $('board-wrap');
+const btnMute = $('btn-mute');
+const btnMotion = $('btn-motion');
+
+// ---------- Game state ----------
+const state = {
+  level: null,
+  player: null,
+  clock: null,
+  revealed: new Set(),
+  pulseFlash: 0,        // 0..1 visual pulse flash
+  lastBeatIndex: -1,
+  running: false,
+  won: false,
+  startTime: 0,
+  muted: false,
+  reducedMotion: false,
+};
+
+function key(x, y) { return x + ',' + y; }
+
+function newGame(seed = 1, bpm = 100) {
+  state.level = generateLevel({ cols: 9, rows: 9, seed, bpm });
+  state.player = createPlayer({ start: state.level.start });
+  state.clock = createPulseClock({ bpm: state.level.bpm, rampTo: state.level.bpm + 30, rampBeats: 32, startTime: performance.now() });
+  state.revealed = new Set();
+  state.pulseFlash = 0;
+  state.lastBeatIndex = -1;
+  state.running = true;
+  state.won = false;
+  state.startTime = performance.now();
+  revealAround(state.player.x, state.player.y, pulseRadius({ combo: 0 }));
+  updateHud();
+}
+
+function revealAround(x, y, radius) {
+  const cells = revealCells(state.level, { x, y }, radius);
+  for (const c of cells) state.revealed.add(key(c.x, c.y));
+}
+
+// ---------- Canvas renderer ----------
+const canvas = document.createElement('canvas');
+canvas.id = 'board';
+canvas.tabIndex = 0;
+canvas.setAttribute('role', 'img');
+canvas.setAttribute('aria-label', 'PulseMaze grid. Use arrow keys or WASD to move.');
+boardWrap.appendChild(canvas);
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const maxW = Math.min(720, boardWrap.clientWidth || 720);
+  const lvl = state.level;
+  if (!lvl) return;
+  const cell = Math.max(10, Math.floor(Math.min(maxW / lvl.cols, 520 / lvl.rows)));
+  const w = cell * lvl.cols, h = cell * lvl.rows;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvas._cell = cell;
+}
+
+function draw() {
+  const lvl = state.level;
+  if (!lvl) return;
+  const cell = canvas._cell || 20;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const t = performance.now();
+  for (let y = 0; y < lvl.rows; y++) {
+    for (let x = 0; x < lvl.cols; x++) {
+      const isPath = lvl.cells[y][x] === 0;
+      const seen = state.revealed.has(key(x, y));
+      const px = x * cell, py = y * cell;
+      if (!seen) {
+        ctx.fillStyle = '#0a0c16';
+        ctx.fillRect(px, py, cell, cell);
+        continue;
+      }
+      if (!isPath) {
+        ctx.fillStyle = '#232842';
+        ctx.fillRect(px, py, cell, cell);
+        continue;
+      }
+      // path cell
+      const isStart = x === lvl.start.x && y === lvl.start.y;
+      const isExit = x === lvl.exit.x && y === lvl.exit.y;
+      ctx.fillStyle = isExit ? '#1d3a2f' : '#141a2e';
+      ctx.fillRect(px, py, cell, cell);
+      if (isExit) {
+        ctx.fillStyle = '#5ef2c8';
+        ctx.beginPath();
+        ctx.arc(px + cell / 2, py + cell / 2, cell * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (isStart) {
+        ctx.strokeStyle = '#5ef2c8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 2, py + 2, cell - 4, cell - 4);
+      }
+    }
+  }
+  // player
+  const p = state.player;
+  const px = p.x * cell, py = p.y * cell;
+  const pulse = state.reducedMotion ? 0 : state.pulseFlash;
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(px + cell / 2, py + cell / 2, cell * (0.32 + pulse * 0.12), 0, Math.PI * 2);
+  ctx.fill();
+  if (pulse > 0) {
+    ctx.strokeStyle = `rgba(94,242,200,${pulse * 0.8})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px + cell / 2, py + cell / 2, cell * (0.4 + (1 - pulse) * 1.6), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+// ---------- HUD ----------
+function updateHud() {
+  const p = state.player;
+  if (!p) return;
+  const stats = runStats(p);
+  const bpm = state.clock ? state.clock.bpm : state.level.bpm;
+  const energyPct = Math.round((p.energy / p.maxEnergy) * 100);
+  hud.innerHTML = '';
+  const mk = (label, value) => {
+    const d = document.createElement('div');
+    d.className = 'hud-item';
+    const l = document.createElement('span'); l.className = 'hud-label'; l.textContent = label;
+    const v = document.createElement('span'); v.className = 'hud-value'; v.textContent = value;
+    d.append(l, v);
+    return d;
+  };
+  hud.append(
+    mk('Score', stats.score),
+    mk('Combo', 'x' + stats.combo),
+    mk('BPM', Math.round(bpm)),
+    mk('Accuracy', Math.round(stats.accuracy * 100) + '%'),
+  );
+  const bar = document.createElement('div');
+  bar.className = 'energy-wrap';
+  bar.setAttribute('role', 'meter');
+  bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+  bar.setAttribute('aria-valuenow', String(energyPct));
+  bar.setAttribute('aria-label', 'Energy');
+  const fill = document.createElement('div');
+  fill.className = 'energy-fill';
+  fill.style.width = energyPct + '%';
+  fill.style.background = energyPct > 50 ? '#5ef2c8' : energyPct > 25 ? '#ffd166' : '#ff6b6b';
+  bar.appendChild(fill);
+  hud.appendChild(bar);
+  if (state.won) {
+    const w = document.createElement('div');
+    w.className = 'hud-banner';
+    w.textContent = 'Level complete! Press R to restart.';
+    hud.appendChild(w);
+  } else if (p.dead) {
+    const d = document.createElement('div');
+    d.className = 'hud-banner';
+    d.textContent = 'Energy depleted. Press R to restart.';
+    hud.appendChild(d);
+  }
+}
+
+// ---------- Loop ----------
+function frame() {
+  if (!state.level) { requestAnimationFrame(frame); return; }
+  const now = performance.now();
+  const res = state.clock.update(now);
+  if (res.fired.length) {
+    for (const _ of res.fired) {
+      revealAround(state.player.x, state.player.y, pulseRadius({ combo: state.player.combo }));
+      state.pulseFlash = 1;
+    }
+  }
+  state.pulseFlash = Math.max(0, state.pulseFlash - 0.04);
+  draw();
+  updateHud();
+  requestAnimationFrame(frame);
+}
+
+// ---------- Input ----------
+function tryMove(dx, dy) {
+  if (!state.running || state.won || state.player.dead) return;
+  const now = performance.now();
+  const r = move(state.player, state.level, dx, dy, now, state.clock);
+  if (r.moved) {
+    revealAround(state.player.x, state.player.y, pulseRadius({ combo: state.player.combo }));
+    if (state.player.x === state.level.exit.x && state.player.y === state.level.exit.y) {
+      state.won = true;
+      state.running = false;
+    }
+  }
+  updateHud();
+}
+
+function manualPulse() {
+  if (!state.running || state.won || state.player.dead) return;
+  revealAround(state.player.x, state.player.y, pulseRadius({ combo: state.player.combo }) + 1);
+  state.pulseFlash = 1;
+}
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); tryMove(0, -1); }
+  else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); tryMove(0, 1); }
+  else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); tryMove(-1, 0); }
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); tryMove(1, 0); }
+  else if (k === ' ') { e.preventDefault(); manualPulse(); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); newGame((Math.random() * 1e9) | 0, 100); }
+});
+
+btnMute.addEventListener('click', () => {
+  state.muted = !state.muted;
+  btnMute.setAttribute('aria-pressed', String(state.muted));
+  btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
+});
+btnMotion.addEventListener('click', () => {
+  state.reducedMotion = !state.reducedMotion;
+  document.body.classList.toggle('reduced-motion', state.reducedMotion);
+  btnMotion.setAttribute('aria-pressed', String(state.reducedMotion));
+  btnMotion.textContent = state.reducedMotion ? 'Motion on' : 'Reduced motion';
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+// ---------- Boot ----------
+newGame(7, 100);
+resizeCanvas();
+requestAnimationFrame(frame);
