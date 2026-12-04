@@ -1,17 +1,51 @@
 # PulseMaze
 
-A browser maze where pulses (beats) reveal hidden paths — rhythm is the mechanic, not just the music.
+**A browser maze where pulses (beats) reveal hidden paths — rhythm is the mechanic, not just the music.**
 
-## Run locally
+![PulseMaze desktop](docs/screenshots/desktop.png)
+
+![PulseMaze mobile](docs/screenshots/mobile.png)
+
+## Why PulseMaze?
+
+Most rhythm games are a single auto-advancing line; most mazes are static. PulseMaze fuses the two: the beat is the reveal mechanic.
+
+| | PulseMaze | Generic maze | Beat-maze | Rhythm-Sanghi/AccessMaze |
+|---|---|---|---|---|
+| Maze grid with hidden walls | ✅ | ✅ | ❌ | ✅ |
+| Beat-driven path reveal (fog-of-war) | ✅ | ❌ | ❌ | ❌ |
+| On-beat stepping scoring (combo/energy) | ✅ | ❌ | ✅ | ❌ |
+| Web Audio synth synced to beat clock | ✅ | ❌ | ✅ | ❌ |
+| Level editor (paint walls, BPM, start/exit, JSON) | ✅ | ❌ | ❌ | ❌ |
+| Keyboard-only + focus indicators | ✅ | ❌ | ❌ | ✅ |
+| Local best scores & run stats | ✅ | ❌ | ❌ | ✅ |
+| Seeded procedural endless mode | ✅ | ❌ | ❌ | ❌ |
+| No build step / zero dependencies | ✅ | ✅ | ✅ | ✅ |
+
+## Features
+
+- **Grid maze** — walls/paths hidden until a pulse sweeps the grid and reveals a radius around the player
+- **BPM-synced pulses** — Web Audio synth (melody/bass/drums), tempo ramps per level
+- **On-beat movement** — stepping on-beat builds combo and score; off-beat steps cost energy
+- **Fog-of-war reveal** — pulses light up the corridor ahead of the player
+- **Level editor** — paint walls, set BPM, place start/exit, export/import JSON
+- **Keyboard-only play** — arrows/WASD + Space, focus indicators, reduced-motion option
+- **Local best scores** — per-level best score, max combo, accuracy and time (localStorage)
+- **Endless mode** — seeded procedural levels with difficulty ramp
+- **Single-page app** — no build step, runs from `file://` or any static server
+
+## Install & run
+
+Requires Node.js (for the dev server and tests). The game itself is plain HTML/CSS/JS modules — no build step, no dependencies.
 
 ```sh
+npm install        # (optional — no dependencies to install)
 npm start          # tiny static server on http://localhost:8080/
-# or just open index.html directly (no build step, no dependencies)
 ```
 
-Requires Node.js (for the dev server and tests). The game itself is plain HTML/CSS/JS modules — no build step.
+Or just open `index.html` directly in a browser.
 
-## Test
+## Tests
 
 ```sh
 npm test           # node --test tests/
@@ -25,15 +59,18 @@ npm test           # node --test tests/
 - **Enter** — next level (endless mode)
 - **R** — restart current level
 
-Beats fire on a BPM-synced clock; each beat reveals a radius of hidden walls around the player (fog-of-war). Stepping on-beat builds combo and score; off-beat steps cost energy. Reach the exit before energy runs out.
+Beats fire on a BPM-synced clock; each beat reveals a radius of hidden walls around the player. Stepping on-beat builds combo and score; off-beat steps cost energy. Reach the exit before energy runs out.
 
 ### Best scores & run stats
+
 When a run ends (win or energy depletion), the run is recorded to localStorage (`pulsemaze.scores.v1`) keyed by level (`cols x rows @ bpm, seed`). The HUD shows the best score, max combo, best accuracy and best time for the current level.
 
 ### Endless mode
+
 Press the **Endless** button to start a seeded procedural run. Each level grows the maze, raises BPM and the tempo ramp. Press **Enter** after a win to advance; **R** restarts the current level. Deterministic per seed: `generateEndlessLevel({ seed, index })`.
 
 ### Level editor
+
 Press **E** (or the Editor button) to open the editor. Paint walls by dragging, switch to **Set start** / **Set exit** modes, adjust BPM with the +/- buttons, then **Export JSON** (clipboard) or **Import JSON** (paste). **Save** stores the level in localStorage; **Play** starts a run with the edited level.
 
 ## Layout
@@ -70,21 +107,6 @@ import {
   // rng
   createRng, hashSeed,
 } from './src/core/index.js';
-```
-
-Example:
-
-```js
-const level = generateLevel({ cols: 8, rows: 8, seed: 42, bpm: 100 });
-const clock = createPulseClock({ bpm: level.bpm });
-const player = createPlayer({ start: level.start });
-
-const { fired } = clock.update(nowMs);   // beats fired since last call
-for (const f of fired) {
-  const radius = pulseRadius({ combo: player.combo });
-  const cells = revealCells(level, player, radius);
-}
-const result = move(player, level, 1, 0, nowMs, clock);
 ```
 
 ## Plugin path
@@ -125,6 +147,7 @@ The game is a single static page (`index.html` + `src/`), so it can be embedded 
 Or serve `index.html` from any static host (GitHub Pages, Netlify, itch.io HTML5). For a custom embed, import the core and render your own UI — the core has no DOM dependencies, so it works inside any host page.
 
 ## Accessibility & polish
+
 - Light/dark theme toggle (persisted to localStorage, falls back to `prefers-color-scheme`)
 - Reduced-motion toggle (persisted via body class; also honors `prefers-reduced-motion`)
 - Touch controls (arrow buttons + pulse) shown on coarse pointers / small screens
@@ -132,6 +155,11 @@ Or serve `index.html` from any static host (GitHub Pages, Netlify, itch.io HTML5
 - HUD uses `role="meter"` for energy and `aria-live="polite"` for updates
 
 ## Audio
+
 Web Audio synth (melody/bass/drums) synced to the beat clock. Melody walks a minor pentatonic scale per beat, bass plays the bar root, drums fire kick/snare/hat per bar. Mute toggle in the footer. Reduced-motion toggle disables pulse flash animation.
 
 Core audio logic (`src/core/audio.js`) is framework-free and headless-testable; the Web Audio wrapper (`src/ui/audio.js`) injects the AudioContext so it can be stubbed in tests.
+
+## License
+
+MIT
