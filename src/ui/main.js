@@ -1,5 +1,6 @@
 // UI entry point. Consumes src/core via a small event API.
 import { createAudioEngine } from './audio.js';
+import { createEditorUI } from './editor.js';
 import {
   CORE_VERSION,
   generateLevel,
@@ -17,6 +18,23 @@ const boardWrap = $('board-wrap');
 const btnMute = $('btn-mute');
 const btnMotion = $('btn-motion');
 const audio = createAudioEngine({ muted: false });
+
+const editor = createEditorUI({
+  onPlay: (level) => {
+    state.level = level;
+    state.player = createPlayer({ start: level.start });
+    state.clock = createPulseClock({ bpm: level.bpm, rampTo: level.bpm + 30, rampBeats: 32, startTime: performance.now() });
+    state.revealed = new Set();
+    state.pulseFlash = 0;
+    state.lastBeatIndex = -1;
+    state.running = true;
+    state.won = false;
+    state.startTime = performance.now();
+    revealAround(state.player.x, state.player.y, pulseRadius({ combo: 0 }));
+    resizeCanvas();
+    updateHud();
+  },
+});
 
 // ---------- Game state ----------
 const state = {
@@ -227,6 +245,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); tryMove(1, 0); }
   else if (k === ' ') { e.preventDefault(); manualPulse(); }
   else if (k === 'r' || k === 'R') { e.preventDefault(); newGame((Math.random() * 1e9) | 0, 100); }
+  else if (k === 'e' || k === 'E') { e.preventDefault(); editor.isOpen() ? editor.close() : editor.open(); }
 });
 
 btnMute.addEventListener('click', () => {
@@ -235,6 +254,9 @@ btnMute.addEventListener('click', () => {
   btnMute.setAttribute('aria-pressed', String(state.muted));
   btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
 });
+const btnEditor = $('btn-editor');
+btnEditor.addEventListener('click', () => { editor.isOpen() ? editor.close() : editor.open(); });
+
 btnMotion.addEventListener('click', () => {
   state.reducedMotion = !state.reducedMotion;
   document.body.classList.toggle('reduced-motion', state.reducedMotion);

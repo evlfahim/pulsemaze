@@ -26,3 +26,32 @@ footer { display:flex; gap:.5rem; margin-top:1rem; }
 body.reduced-motion * { transition:none !important; animation:none !important; }
 @media (prefers-reduced-motion: reduce) { .energy-fill { transition:none; } }
 @media (max-width: 640px) { .hud-item { min-width:52px; padding:.25rem .45rem; } .hud-value { font-size:.9rem; } }
+
+/* Editor overlay */
+#editor-overlay {
+  position: fixed; inset: 0; background: rgba(4,6,14,0.82);
+  display: flex; align-items: center; justify-content: center; z-index: 50;
+  padding: 16px;
+}
+.editor-panel {
+  background: #12162a; border: 1px solid #232842; border-radius: 14px;
+  padding: 18px 20px; max-width: 640px; width: 100%;
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.editor-panel h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.04em; }
+.editor-toolbar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.editor-sep { width: 1px; height: 20px; background: #232842; }
+.editor-bpm { font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; color: #ffd166; }
+.editor-canvas-wrap { line-height: 0; }
+#editor-canvas { border-radius: 8px; outline: none; cursor: crosshair; }
+#editor-canvas:focus-visible { box-shadow: 0 0 0 2px #5ef2c8; }
+.editor-status { font-size: 0.85rem; color: #5ef2c8; min-height: 1.2em; }
+.editor-status.warn { color: #ff6b6b; }
+.editor-panel button {
+  background: #1a2038; color: #e8ecf7; border: 1px solid #2a3358;
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.85rem;
+}
+.editor-panel button:hover { background: #232842; }
+.editor-panel button[aria-pressed="true"] { background: #5ef2c8; color: #0a0c16; border-color: #5ef2c8; }
+.editor-panel button:focus-visible { outline: 2px solid #5ef2c8; outline-offset: 2px; }

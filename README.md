@@ -15,9 +15,12 @@ npm start          # tiny static server on http://localhost:8080/
 npm test           # node --test tests/
 ```
 
-## Play (planned)
+## Play
 
 Arrow keys / WASD to move, Space to pulse, E for the level editor. Beats reveal hidden walls; stepping on-beat builds combo.
+
+### Level editor
+Press **E** (or the Editor button) to open the editor. Paint walls by dragging, switch to **Set start** / **Set exit** modes, adjust BPM with the +/- buttons, then **Export JSON** (clipboard) or **Import JSON** (paste). **Save** stores the level in localStorage; **Play** starts a run with the edited level.
 
 ## Layout
 

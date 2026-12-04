@@ -34,7 +34,7 @@ Core logic (maze grid, pulse scheduler, scoring, level editor model) lives in a 
 - [x] 4. Implement player movement: grid stepping, on-beat/off-beat scoring, combo, energy; unit-test scoring rules
 - [x] 5. Build UI: canvas/DOM grid renderer, fog-of-war reveal, HUD (score, combo, BPM, energy), keyboard-only controls with focus indicators
 - [x] 6. Add Web Audio synth: melody/bass/drums synced to beat clock, reduced-motion/mute toggles; verify audio scheduling with a headless timing test
-- [ ] 7. Add level editor: paint walls, set BPM/start/exit, JSON import/export, save to localStorage; unit-test editor model
+- [x] 7. Add level editor: paint walls, set BPM/start/exit, JSON import/export, save to localStorage; unit-test editor model
 - [ ] 8. Add local best scores and run stats (accuracy, max combo, time); unit-test persistence layer
 - [ ] 9. Add endless mode with seeded procedural levels and difficulty ramp; unit-test determinism
 - [ ] 10. Polish: light/dark theme, reduced-motion, mobile touch, accessibility audit (keyboard-only run, focus order)
