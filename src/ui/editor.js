@@ -101,7 +101,14 @@ export function createEditorUI({ onPlay }) {
     canvas.addEventListener('pointerleave', () => { dragging = false; });
 
     overlay.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab') {
+        const focusables = overlay.querySelectorAll('button, canvas, [tabindex]:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     });
   }
 
@@ -138,6 +145,10 @@ export function createEditorUI({ onPlay }) {
   function draw() {
     if (!canvas) return;
     resize();
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    const pal = light
+      ? { wall:'#c9cfe6', path:'#ffffff', grid:'#d4d9ec', start:'#0d8a6a', exit:'#b8860b' }
+      : { wall:'#232842', path:'#141a2e', grid:'#1d2338', start:'#5ef2c8', exit:'#ffd166' };
     const cell = canvas._cell;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (let y = 0; y < ed.rows; y++) {
@@ -145,12 +156,12 @@ export function createEditorUI({ onPlay }) {
         const isWall = ed.cells[y][x] === 1;
         const isStart = x === ed.start.x && y === ed.start.y;
         const isExit = x === ed.exit.x && y === ed.exit.y;
-        ctx.fillStyle = isWall ? '#232842' : '#141a2e';
+        ctx.fillStyle = isWall ? pal.wall : pal.path;
         ctx.fillRect(x * cell, y * cell, cell, cell);
-        ctx.strokeStyle = '#1d2338';
+        ctx.strokeStyle = pal.grid;
         ctx.strokeRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1);
-        if (isStart) { ctx.fillStyle = '#5ef2c8'; ctx.beginPath(); ctx.arc(x * cell + cell / 2, y * cell + cell / 2, cell * 0.3, 0, Math.PI * 2); ctx.fill(); }
-        if (isExit) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x * cell + cell / 2, y * cell + cell / 2, cell * 0.3, 0, Math.PI * 2); ctx.fill(); }
+        if (isStart) { ctx.fillStyle = pal.start; ctx.beginPath(); ctx.arc(x * cell + cell / 2, y * cell + cell / 2, cell * 0.3, 0, Math.PI * 2); ctx.fill(); }
+        if (isExit) { ctx.fillStyle = pal.exit; ctx.beginPath(); ctx.arc(x * cell + cell / 2, y * cell + cell / 2, cell * 0.3, 0, Math.PI * 2); ctx.fill(); }
       }
     }
   }
@@ -200,13 +211,16 @@ export function createEditorUI({ onPlay }) {
     if (overlay) return;
     build();
     syncToolbar(); draw(); updateStatus();
-    overlay.querySelector('[data-act="close"]')?.focus();
+    const first = overlay.querySelector('[data-act="mode-paint"]');
+    first?.focus();
   }
 
   function close() {
     if (!overlay) return;
+    const prev = document.activeElement;
     overlay.remove();
     overlay = null; canvas = null; ctx = null; statusEl = null; bpmLabel = null;
+    if (prev && prev.focus) prev.focus();
   }
 
   return {

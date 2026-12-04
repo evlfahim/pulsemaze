@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="src/ui/styles.css">
 </head>
 <body>
+<a class="skip-link" href="#game-shell">Skip to game</a>
 <main id="app" aria-label="PulseMaze">
   <header>
     <h1>PulseMaze</h1>
@@ -15,6 +16,13 @@
   <section id="game-shell" aria-label="Game">
     <div id="hud" aria-live="polite"></div>
     <div id="board-wrap"></div>
+    <div id="touch-controls" aria-label="Touch controls">
+      <button type="button" data-dir="up" aria-label="Move up">↑</button>
+      <button type="button" data-dir="left" aria-label="Move left">←</button>
+      <button type="button" data-dir="down" aria-label="Move down">↓</button>
+      <button type="button" data-dir="right" aria-label="Move right">→</button>
+      <button type="button" data-act="pulse" aria-label="Pulse">Pulse</button>
+    </div>
     <div id="controls-help">
       <p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>WASD</kbd> move &nbsp; <kbd>Space</kbd> pulse &nbsp; <kbd>E</kbd> editor &nbsp; <kbd>Enter</kbd> next (endless)</p>
     </div>
@@ -22,6 +30,7 @@
   <footer>
     <button id="btn-mute" type="button" aria-pressed="false">Mute</button>
     <button id="btn-motion" type="button" aria-pressed="false">Reduced motion</button>
+    <button id="btn-theme" type="button" aria-pressed="false">Light theme</button>
     <button id="btn-editor" type="button">Editor</button>
     <button id="btn-endless" type="button" aria-pressed="false">Endless</button>
   </footer>

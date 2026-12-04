@@ -39,6 +39,13 @@ Press **E** (or the Editor button) to open the editor. Paint walls by dragging, 
 
 The core in `src/core/` has no DOM access and can be wrapped as an npm package, browser extension, or itch.io embed.
 
+## Accessibility & polish
+- Light/dark theme toggle (persisted to localStorage, falls back to `prefers-color-scheme`)
+- Reduced-motion toggle (persisted via body class; also honors `prefers-reduced-motion`)
+- Touch controls (arrow buttons + pulse) shown on coarse pointers / small screens
+- Keyboard-only play: arrows/WASD, Space, E, R, Enter; skip link; focus-visible indicators; editor dialog traps focus via Escape and returns focus to the trigger
+- HUD uses `role="meter"` for energy and `aria-live="polite"` for updates
+
 ## Audio
 Web Audio synth (melody/bass/drums) synced to the beat clock. Melody walks a minor pentatonic scale per beat, bass plays the bar root, drums fire kick/snare/hat per bar. Mute toggle in the footer. Reduced-motion toggle disables pulse flash animation.
 

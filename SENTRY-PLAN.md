@@ -37,5 +37,5 @@ Core logic (maze grid, pulse scheduler, scoring, level editor model) lives in a 
 - [x] 7. Add level editor: paint walls, set BPM/start/exit, JSON import/export, save to localStorage; unit-test editor model
 - [x] 8. Add local best scores and run stats (accuracy, max combo, time); unit-test persistence layer
 - [x] 9. Add endless mode with seeded procedural levels and difficulty ramp; unit-test determinism
-- [ ] 10. Polish: light/dark theme, reduced-motion, mobile touch, accessibility audit (keyboard-only run, focus order)
+- [x] 10. Polish: light/dark theme, reduced-motion, mobile touch, accessibility audit (keyboard-only run, focus order)
 - [ ] 11. Write README: how to run locally, how to play, how to turn core into a plugin (npm package / browser extension / embed)

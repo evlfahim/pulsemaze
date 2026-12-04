@@ -13,6 +13,10 @@ import {
   runStats,
   createScoreStore,
   levelKey,
+  THEME_KEY,
+  resolveTheme,
+  toggleTheme,
+  applyTheme,
 } from '../core/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +24,17 @@ const hud = $('hud');
 const boardWrap = $('board-wrap');
 const btnMute = $('btn-mute');
 const btnMotion = $('btn-motion');
+const btnTheme = $('btn-theme');
+const btnEditor = $('btn-editor');
+const btnEndless = $('btn-endless');
+const touchControls = $('touch-controls');
+
+// Theme
+const themeStorage = (typeof localStorage !== 'undefined') ? localStorage : null;
+const prefersDark = !window.matchMedia || window.matchMedia('(prefers-color-scheme: light)').matches === false;
+let theme = resolveTheme(themeStorage ? themeStorage.getItem(THEME_KEY) : null, prefersDark);
+function setTheme(t){ theme = t; document.documentElement.setAttribute('data-theme', t); applyTheme(t, themeStorage); btnTheme.setAttribute('aria-pressed', String(t === 'light')); btnTheme.textContent = t === 'light' ? 'Dark theme' : 'Light theme'; }
+
 const audio = createAudioEngine({ muted: false });
 const scoreStore = createScoreStore({ storage: (typeof localStorage !== 'undefined') ? localStorage : null });
 
@@ -56,7 +71,7 @@ const state = {
   startTime: 0,
   recorded: false,
   muted: false,
-  reducedMotion: false,
+  reducedMotion: typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   endless: false,
   endlessIndex: 0,
   endlessSeed: (Math.random() * 1e9) | 0,
@@ -126,9 +141,16 @@ function resizeCanvas() {
   canvas._cell = cell;
 }
 
+function palette() {
+  return theme === 'light'
+    ? { fog:'#e8ecf7', wall:'#c9cfe6', path:'#ffffff', exit:'#d8f3e6', exitDot:'#0d8a6a', start:'#0d8a6a', player:'#b8860b', pulse:'rgba(13,138,106,' }
+    : { fog:'#0a0c16', wall:'#232842', path:'#141a2e', exit:'#1d3a2f', exitDot:'#5ef2c8', start:'#5ef2c8', player:'#ffd166', pulse:'rgba(94,242,200,' };
+}
+
 function draw() {
   const lvl = state.level;
   if (!lvl) return;
+  const pal = palette();
   const cell = canvas._cell || 20;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const t = performance.now();
@@ -138,28 +160,28 @@ function draw() {
       const seen = state.revealed.has(key(x, y));
       const px = x * cell, py = y * cell;
       if (!seen) {
-        ctx.fillStyle = '#0a0c16';
+        ctx.fillStyle = pal.fog;
         ctx.fillRect(px, py, cell, cell);
         continue;
       }
       if (!isPath) {
-        ctx.fillStyle = '#232842';
+        ctx.fillStyle = pal.wall;
         ctx.fillRect(px, py, cell, cell);
         continue;
       }
       // path cell
       const isStart = x === lvl.start.x && y === lvl.start.y;
       const isExit = x === lvl.exit.x && y === lvl.exit.y;
-      ctx.fillStyle = isExit ? '#1d3a2f' : '#141a2e';
+      ctx.fillStyle = isExit ? pal.exit : pal.path;
       ctx.fillRect(px, py, cell, cell);
       if (isExit) {
-        ctx.fillStyle = '#5ef2c8';
+        ctx.fillStyle = pal.exitDot;
         ctx.beginPath();
         ctx.arc(px + cell / 2, py + cell / 2, cell * 0.28, 0, Math.PI * 2);
         ctx.fill();
       }
       if (isStart) {
-        ctx.strokeStyle = '#5ef2c8';
+        ctx.strokeStyle = pal.start;
         ctx.lineWidth = 2;
         ctx.strokeRect(px + 2, py + 2, cell - 4, cell - 4);
       }
@@ -169,12 +191,12 @@ function draw() {
   const p = state.player;
   const px = p.x * cell, py = p.y * cell;
   const pulse = state.reducedMotion ? 0 : state.pulseFlash;
-  ctx.fillStyle = '#ffd166';
+  ctx.fillStyle = pal.player;
   ctx.beginPath();
   ctx.arc(px + cell / 2, py + cell / 2, cell * (0.32 + pulse * 0.12), 0, Math.PI * 2);
   ctx.fill();
   if (pulse > 0) {
-    ctx.strokeStyle = `rgba(94,242,200,${pulse * 0.8})`;
+    ctx.strokeStyle = `${pal.pulse}${pulse * 0.8})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(px + cell / 2, py + cell / 2, cell * (0.4 + (1 - pulse) * 1.6), 0, Math.PI * 2);
@@ -309,7 +331,6 @@ btnMute.addEventListener('click', () => {
   btnMute.setAttribute('aria-pressed', String(state.muted));
   btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
 });
-const btnEndless = $('btn-endless');
 btnEditor.addEventListener('click', () => { editor.isOpen() ? editor.close() : editor.open(); });
 
 btnEndless.addEventListener('click', () => {
@@ -326,9 +347,26 @@ btnMotion.addEventListener('click', () => {
   btnMotion.textContent = state.reducedMotion ? 'Motion on' : 'Reduced motion';
 });
 
+function syncMute() { audio.setMuted(state.muted); }
+
+btnTheme.addEventListener('click', () => setTheme(toggleTheme(theme)));
+
+touchControls.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const dir = btn.dataset.dir;
+  if (dir === 'up') tryMove(0, -1);
+  else if (dir === 'down') tryMove(0, 1);
+  else if (dir === 'left') tryMove(-1, 0);
+  else if (dir === 'right') tryMove(1, 0);
+  else if (btn.dataset.act === 'pulse') manualPulse();
+});
+
 window.addEventListener('resize', resizeCanvas);
 
 // ---------- Boot ----------
+setTheme(theme);
+if (state.reducedMotion) { document.body.classList.add('reduced-motion'); btnMotion.setAttribute('aria-pressed','true'); btnMotion.textContent='Motion on'; }
 newGame(7, 100);
 resizeCanvas();
 requestAnimationFrame(frame);

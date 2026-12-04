@@ -1,5 +1,5 @@
 // Framework-free core: no DOM access. Wraps maze, pulses, scoring, editor model.
-export const CORE_VERSION = '0.7.0';
+export const CORE_VERSION = '0.8.0';
 export { createRng, hashSeed } from './rng.js';
 export {
   CELL,
@@ -29,3 +29,4 @@ export {
   editorToLevel,
 } from './editor.js';
 export { difficultyFor, generateEndlessLevel, endlessSolvable } from './endless.js';
+export { THEME_KEY, resolveTheme, toggleTheme, applyTheme } from './theme.js';

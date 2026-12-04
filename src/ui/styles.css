@@ -55,3 +55,33 @@ body.reduced-motion * { transition:none !important; animation:none !important; }
 .editor-panel button:hover { background: #232842; }
 .editor-panel button[aria-pressed="true"] { background: #5ef2c8; color: #0a0c16; border-color: #5ef2c8; }
 .editor-panel button:focus-visible { outline: 2px solid #5ef2c8; outline-offset: 2px; }
+
+/* Step 10: themes, touch, accessibility */
+.skip-link { position:absolute; left:-9999px; top:0; background:var(--accent); color:#0a0c16; padding:.5rem 1rem; border-radius:0 0 8px 0; z-index:100; font-weight:700; }
+.skip-link:focus { left:0; }
+:root[data-theme="light"] { color-scheme: light; --bg:#f4f6fc; --panel:#ffffff; --ink:#1a1f33; --accent:#0d8a6a; --dim:#5a6280; }
+:root[data-theme="light"] body { background:var(--bg); color:var(--ink); }
+:root[data-theme="light"] #game-shell { background:var(--panel); border:1px solid #e2e6f2; }
+:root[data-theme="light"] button { background:#eef1fa; color:var(--ink); border-color:#d4d9ec; }
+:root[data-theme="light"] kbd { background:#eef1fa; border-color:#d4d9ec; color:var(--ink); }
+:root[data-theme="light"] .hud-item { background:#eef1fa; border-color:#d4d9ec; }
+:root[data-theme="light"] .energy-wrap { background:#eef1fa; border-color:#d4d9ec; }
+:root[data-theme="light"] #board { background:#e8ecf7; border-color:#d4d9ec; }
+:root[data-theme="light"] .editor-panel { background:#ffffff; border-color:#e2e6f2; }
+:root[data-theme="light"] .editor-panel button { background:#eef1fa; color:#1a1f33; border-color:#d4d9ec; }
+:root[data-theme="light"] .editor-panel button[aria-pressed="true"] { background:#0d8a6a; color:#ffffff; border-color:#0d8a6a; }
+:root[data-theme="light"] .editor-status { color:#0d8a6a; }
+:root[data-theme="light"] .editor-status.warn { color:#c0392b; }
+:root[data-theme="light"] .editor-bpm { color:#b8860b; }
+:root[data-theme="light"] .editor-sep { background:#d4d9ec; }
+:root[data-theme="light"] .editor-panel h2 { color:#1a1f33; }
+
+#touch-controls { display:none; gap:.5rem; justify-content:center; margin:.75rem 0 0; flex-wrap:wrap; }
+#touch-controls button { min-width:56px; min-height:48px; font-size:1.3rem; border-radius:12px; }
+@media (pointer: coarse), (max-width: 640px) { #touch-controls { display:flex; } }
+@media (max-width: 640px) {
+  #app { padding:.5rem; }
+  #game-shell { padding:.6rem; }
+  #controls-help { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { .energy-fill { transition:none; } }
